@@ -50,14 +50,6 @@ class DoneBox extends StatelessWidget {
           if (isReservation case final r?) ...[
             const SizedBox(height: GujeukSpacing.s48),
             _ReservationCard(info: r),
-            const SizedBox(height: GujeukSpacing.s48),
-            Text(
-              '이용 시간이 끝나면 대표자 전화번호로 안내 문자를 보내줄게',
-              textAlign: TextAlign.center,
-              style: GujeukTypography.bodyMd.copyWith(
-                color: GujeukColors.textTertiary,
-              ),
-            ),
           ],
           const SizedBox(height: GujeukSpacing.s80),
           Row(
