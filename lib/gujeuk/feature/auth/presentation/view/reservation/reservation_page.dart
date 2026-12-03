@@ -53,10 +53,10 @@ class ReservationPage extends ConsumerWidget {
     final submit = ref.watch(reservationSubmitProvider);
     return BaseScaffold(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: GujeukSpacing.s100),
+        padding: const EdgeInsets.symmetric(vertical: GujeukSpacing.s40),
         child: Container(
           constraints: const BoxConstraints(maxWidth: _cardMaxWidth),
-          padding: EdgeInsets.all(GujeukSpacing.s64),
+          padding: EdgeInsets.all(GujeukSpacing.s48),
           decoration: BoxDecoration(
             border: Border.all(color: GujeukColors.borderCard, width: 4),
             boxShadow: GujeukShadows.card,
@@ -66,9 +66,9 @@ class ReservationPage extends ConsumerWidget {
           child: Column(
             children: [
               Header(title: '반가워! 청소년문화의집에 다시 와줘서 고마워'),
-              const SizedBox(height: GujeukSpacing.s40),
+              const SizedBox(height: GujeukSpacing.s32),
               const Middle(),
-              const SizedBox(height: GujeukSpacing.s100),
+              const SizedBox(height: GujeukSpacing.s48),
               Row(
                 children: [
                   Expanded(

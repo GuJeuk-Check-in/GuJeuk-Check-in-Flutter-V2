@@ -64,7 +64,7 @@ class Middle extends ConsumerWidget {
         ),
         // 하위 목적이 있는 시설을 고르면 하위를 한 번 더 고릅니다.
         if (subPurposes.isNotEmpty) ...[
-          const SizedBox(height: GujeukSpacing.s60),
+          const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
             label: '자세히 무엇을 할 거야?',
             icon: GujeukIcons.rocket,
@@ -81,11 +81,11 @@ class Middle extends ConsumerWidget {
           ),
         ],
         if (needsTime && unit != null) ...[
-          const SizedBox(height: GujeukSpacing.s60),
+          const SizedBox(height: GujeukSpacing.s40),
           ..._timePicker(ref, unit, form, controller),
         ],
         if (fields != null) ...[
-          const SizedBox(height: GujeukSpacing.s60),
+          const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
             label: '이름이 뭐야?',
             icon: GujeukIcons.user,
@@ -95,7 +95,7 @@ class Middle extends ConsumerWidget {
               errorText: form.errorOf(SignUpField.name),
             ),
           ),
-          const SizedBox(height: GujeukSpacing.s60),
+          const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
             label: '전화번호가 뭐야?',
             icon: GujeukIcons.phone,
@@ -107,7 +107,7 @@ class Middle extends ConsumerWidget {
               errorText: form.errorOf(SignUpField.phone),
             ),
           ),
-          const SizedBox(height: GujeukSpacing.s60),
+          const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
             label: '성별이 뭐야?',
             icon: GujeukIcons.gender,
@@ -124,7 +124,7 @@ class Middle extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: GujeukSpacing.s60),
+          const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
             label: '언제 태어났어?',
             icon: GujeukIcons.cake,
@@ -173,7 +173,7 @@ class Middle extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: GujeukSpacing.s60),
+          const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
             label: '어디 살아?',
             icon: GujeukIcons.home,
@@ -190,7 +190,7 @@ class Middle extends ConsumerWidget {
             ),
           ),
         ],
-        const SizedBox(height: GujeukSpacing.s60),
+        const SizedBox(height: GujeukSpacing.s40),
         GujeukLabeledField(
           label: '친구들과 함께 왔니?',
           icon: GujeukIcons.friends,
@@ -373,8 +373,8 @@ class Middle extends ConsumerWidget {
       // 목적 개수가 API에 따라 달라지므로 색은 순서대로 돌려 씁니다.
       accent:
           GujeukOptionAccent.values[index % GujeukOptionAccent.values.length],
-      // 방문 목적 카드는 Figma 기본(168)보다 낮은 140을 씁니다.
-      height: 140,
+      // 방문 목적 카드는 Figma 기본(168)보다 낮은 120을 씁니다.
+      height: 120,
       selected: selected,
       onTap: onTap,
     );

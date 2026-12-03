@@ -69,10 +69,10 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     final submit = ref.watch(signUpSubmitProvider);
     return BaseScaffold(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: GujeukSpacing.s100),
+        padding: const EdgeInsets.symmetric(vertical: GujeukSpacing.s40),
         child: Container(
           constraints: const BoxConstraints(maxWidth: SignUpPage._cardMaxWidth),
-          padding: EdgeInsets.all(GujeukSpacing.s64),
+          padding: EdgeInsets.all(GujeukSpacing.s48),
           decoration: BoxDecoration(
             border: Border.all(color: GujeukColors.borderCard, width: 4),
             boxShadow: GujeukShadows.card,
@@ -92,9 +92,9 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                   ),
                 ),
               ],
-              const SizedBox(height: GujeukSpacing.s40),
+              const SizedBox(height: GujeukSpacing.s32),
               Middle(fields: _fields),
-              const SizedBox(height: GujeukSpacing.s100),
+              const SizedBox(height: GujeukSpacing.s48),
               Bottom(onSubmit: _onSubmit, isSubmitting: submit.isLoading),
             ],
           ),

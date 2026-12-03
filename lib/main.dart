@@ -8,10 +8,10 @@ import 'package:gujeuk_check_in_flutter_v2/gujeuk/gujeuk_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // 1920×1080 가로 키오스크 전용이라 기기 자동 회전이 켜져 있어도 가로로 둡니다.
+  // 키오스크를 세로로 세워 쓰므로 기기 자동 회전이 켜져 있어도 세로로 둡니다.
   await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
   ]);
   // 상태바와 내비게이션 바를 숨깁니다. 가장자리를 쓸어 잠깐 꺼내도 다시 숨습니다.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
