@@ -2,7 +2,7 @@
     <!-- 서버 API 호출. debug, profile에만 있으면 release 빌드에서 요청이 모두 막힙니다. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="${appName}"
+        android:label="구즉 체크인"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

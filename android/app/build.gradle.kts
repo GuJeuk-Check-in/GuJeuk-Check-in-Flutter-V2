@@ -28,8 +28,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.gujeuk_check_in_flutter_v2"
+        // 설치된 키오스크의 대기열이 사라지지 않게 applicationId는 바꾸지 않습니다.
+        applicationId = "com.example.gujeuk_check_in_flutter_v2.gujeuk"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -53,21 +53,10 @@ android {
         }
     }
 
-    flavorDimensions += "app"
-    productFlavors {
-        create("gujeuk") {
-            dimension = "app"
-            applicationIdSuffix = ".gujeuk"
-            manifestPlaceholders["appName"] = "구즉 체크인"
-            // 설치된 키오스크의 대기열이 사라지지 않게 applicationId는 바꾸지 않습니다.
-            // 키가 있으면 release를 그 키로 서명합니다. debug 빌드는 build type의 debug 키를 씁니다.
-            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
-        }
-    }
-
     buildTypes {
         release {
-            // 서명 키는 flavor마다 정합니다(productFlavors). build type에 두면 flavor 설정을 덮어씁니다.
+            // 키가 있으면 그 키로, 없으면 debug 키로 서명합니다.
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 }

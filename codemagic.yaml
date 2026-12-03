@@ -61,7 +61,7 @@ workflows:
       - name: 정적 분석
         script: flutter analyze
       - name: 구즉 debug 빌드
-        script: flutter build appbundle --debug --flavor gujeuk -t lib/main_gujeuk.dart
+        script: flutter build appbundle --debug
 
   # main 에 머지될 때. 코드 축소(R8) 등 release 에서만 생기는 문제까지 본다.
   gujeuk-release:
@@ -81,7 +81,7 @@ workflows:
       - name: 정적 분석
         script: flutter analyze
       - name: 구즉 release 빌드
-        script: flutter build appbundle --release --flavor gujeuk -t lib/main_gujeuk.dart
+        script: flutter build appbundle --release
     artifacts:
       - build/app/outputs/bundle/**/*.aab
 
@@ -98,15 +98,15 @@ workflows:
       - *pub_get
       - name: Shorebird release
         script: |
-          shorebird release android --flavor gujeuk -t lib/main_gujeuk.dart --artifact apk --no-confirm
+          shorebird release android --artifact apk --no-confirm
     artifacts:
-      - build/app/outputs/flutter-apk/app-gujeuk-release.apk
-      - build/app/outputs/bundle/gujeukRelease/*.aab
+      - build/app/outputs/flutter-apk/app-release.apk
+      - build/app/outputs/bundle/release/*.aab
 
   # 설치된 앱에 패치를 올린다. 직접 골라야만 돈다.
   # pubspec.yaml 의 version 이 패치를 받을 릴리스 버전이어야 한다(예: 1.0.0+3).
   # 기관 기기는 stable 만 보므로, staging 에 올린 뒤 확인하고 아래 명령으로 내보낸다.
-  #   shorebird patches promote --flavor gujeuk --release-version <버전> --patch-number <번호>
+  #   shorebird patches promote --release-version <버전> --patch-number <번호>
   gujeuk-shorebird-patch:
     name: 구즉 Shorebird patch (staging)
     instance_type: mac_mini_m2
@@ -120,5 +120,5 @@ workflows:
         script: |
           RELEASE_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
           echo "패치할 릴리스: $RELEASE_VERSION"
-          shorebird patch --platforms=android --flavor gujeuk -t lib/main_gujeuk.dart \
+          shorebird patch --platforms=android \
             --release-version "$RELEASE_VERSION" --track staging --no-confirm
