@@ -1,0 +1,8 @@
+appId: com.example.gujeuk_check_in_flutter_v2.gujeuk
+---
+- launchApp:
+    clearState: true
+
+- assertVisible: "시설 이용하기"
+
+- takeScreenshot: 01_first_screen
