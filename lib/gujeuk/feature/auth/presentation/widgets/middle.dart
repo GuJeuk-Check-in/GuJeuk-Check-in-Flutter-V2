@@ -53,6 +53,12 @@ class Middle extends ConsumerWidget {
     final needsTime = controller.needsTime;
     final unit = controller.reservationUnit;
     final fields = this.fields;
+    if (fields != null) {
+      // 서버가 고른 동네를 지웠다고 해 선택이 비워지면, 칸에 남은 동네 이름도 지웁니다.
+      ref.listen(signUpFormProvider.select((s) => s.residence), (prev, next) {
+        if (prev != null && next == null) fields.residence.clear();
+      });
+    }
 
     return Column(
       children: [
