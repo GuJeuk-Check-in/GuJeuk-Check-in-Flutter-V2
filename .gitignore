@@ -52,3 +52,6 @@ app.*.map.json
 
 # 테스트는 저장소에 올리지 않습니다.
 /test/
+
+# unslop-anything 디자인 진단 기록입니다.
+/.unslop-anything/
