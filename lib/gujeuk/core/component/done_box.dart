@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/component/gujeuk_components.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/theme/gujeuk_theme.dart';
+import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/utils/korean_time_format.dart';
 
 class DoneBox extends StatelessWidget {
   final String title;
@@ -109,7 +110,7 @@ class _ReservationCard extends StatelessWidget {
           const SizedBox(height: GujeukSpacing.s20),
           _row('시설', info.purpose),
           const SizedBox(height: GujeukSpacing.s20),
-          _row('시간', info.startTime),
+          _row('시간', KoreanTimeFormat.amPm(info.startTime)),
           const SizedBox(height: GujeukSpacing.s20),
           _row('인원', '본인 + 남자${info.maleCount}명 · 여자${info.femaleCount}명'),
         ],
