@@ -1,0 +1,74 @@
+# 처음 온 친구의 회원가입. 서버에 접수가 남지 않게 '다 했어요!'는 누르지 않습니다.
+# clearState가 앱 데이터를 지우므로 에뮬레이터에서만 돌립니다.
+appId: com.example.gujeuk_check_in_flutter_v2.gujeuk
+env:
+  # 없는 회원 이름. 키보드가 한글이어도 그대로 써지게 숫자로 둡니다.
+  NAME: "00000"
+  # 하위 목적이 없는 시설
+  PURPOSE: "PC1"
+  # 하루의 마지막 칸. 이미 예약됐으면 칸이 없어 실패하니 PURPOSE나 TIME을 바꿔서 돌립니다.
+  # 누르기만 합니다. 선택됐는지는 화면 정보에 없어 확인하지 못하고, 지난 시간이면 눌러도 선택되지 않습니다.
+  TIME: "5:30~6:30"
+  RESIDENCE: "온천2동"
+---
+- launchApp:
+    clearState: true
+
+- tapOn: "시설 이용하기"
+- tapOn: "친구의 이름을 알려줘"
+- inputText: ${NAME}
+- hideKeyboard
+- tapOn: "넘어가기!.*"
+- tapOn: "예"
+- assertVisible: "구즉 청소년문화의 집에 온걸 환영해~!"
+
+- tapOn: ${PURPOSE}
+- assertVisible: ${NAME}
+
+- scrollUntilVisible:
+    element: ${TIME}
+    centerElement: true
+- tapOn: ${TIME}
+
+- scrollUntilVisible:
+    element: "전화번호를 입력해주세요"
+    centerElement: true
+- tapOn: "전화번호를 입력해주세요"
+- inputText: "01000000000"
+- hideKeyboard
+- assertVisible: "010-0000-0000"
+
+- scrollUntilVisible:
+    element: "성별이 뭐야\\?"
+    centerElement: true
+- tapOn:
+    text: "여자"
+    index: 0
+
+- scrollUntilVisible:
+    element: "예\\) 2009"
+    centerElement: true
+- tapOn: "예\\) 2009"
+- inputText: "2010"
+- hideKeyboard
+- tapOn: "예\\) 3"
+- inputText: "3"
+- hideKeyboard
+- tapOn: "예\\) 5"
+- inputText: "5"
+- hideKeyboard
+- assertVisible: "2010"
+
+- scrollUntilVisible:
+    element: "너가 살고 있는 동네를 알려줘"
+    centerElement: true
+- tapOn: "너가 살고 있는 동네를 알려줘"
+- tapOn: ${RESIDENCE}
+- assertVisible: ${RESIDENCE}
+
+- scrollUntilVisible:
+    element: "개인정보 수집 및 이용 동의"
+- tapOn: "개인정보 수집 및 이용 동의"
+- scrollUntilVisible:
+    element: "다 했어요!"
+- assertVisible: "다 했어요!"
