@@ -12,7 +12,7 @@ class GujeukApp extends ConsumerStatefulWidget {
   /// 공용 키오스크라 앞사람이 적던 개인정보가 다음 사람에게 보이지 않게 합니다.
   final Duration idleTimeout;
 
-  const GujeukApp({super.key, this.idleTimeout = const Duration(minutes: 2)});
+  const GujeukApp({super.key, this.idleTimeout = const Duration(minutes: 5)});
 
   @override
   ConsumerState<GujeukApp> createState() => _GujeukAppState();
