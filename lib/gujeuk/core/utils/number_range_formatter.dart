@@ -10,7 +10,11 @@ class NumberRangeFormatter extends TextInputFormatter {
   final int max;
   final bool Function(int value)? accepts;
 
-  const NumberRangeFormatter({required this.min, required this.max, this.accepts});
+  const NumberRangeFormatter({
+    required this.min,
+    required this.max,
+    this.accepts,
+  });
 
   int get maxDigits => max.toString().length;
 

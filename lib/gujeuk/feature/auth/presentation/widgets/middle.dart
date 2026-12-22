@@ -16,7 +16,10 @@ class Middle extends ConsumerWidget {
   /// 개인정보 칸의 컨트롤러. null이면 이미 가입한 친구라 개인정보 칸을 숨깁니다.
   final SignUpTextFields? fields;
 
-  const Middle({super.key, this.fields});
+  /// 검증에 걸린 칸으로 스크롤할 수 있게 항목마다 붙이는 키. null이면 붙이지 않습니다.
+  final Map<SignUpField, GlobalKey>? fieldKeys;
+
+  const Middle({super.key, this.fields, this.fieldKeys});
 
   Future<void> _pickResidence(
     BuildContext context,
@@ -63,6 +66,7 @@ class Middle extends ConsumerWidget {
     return Column(
       children: [
         GujeukLabeledField(
+          key: fieldKeys?[SignUpField.purpose],
           label: '오늘은 무엇을 하러 왔어?',
           icon: GujeukIcons.rocket,
           errorText: form.errorOf(SignUpField.purpose),
@@ -72,6 +76,7 @@ class Middle extends ConsumerWidget {
         if (subPurposes.isNotEmpty) ...[
           const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
+            key: fieldKeys?[SignUpField.subPurpose],
             label: '자세히 무엇을 할 거야?',
             icon: GujeukIcons.rocket,
             errorText: form.errorOf(SignUpField.subPurpose),
@@ -93,6 +98,7 @@ class Middle extends ConsumerWidget {
         if (fields != null) ...[
           const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
+            key: fieldKeys?[SignUpField.name],
             label: '이름이 뭐야?',
             icon: GujeukIcons.user,
             child: GujeukInput(
@@ -103,6 +109,7 @@ class Middle extends ConsumerWidget {
           ),
           const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
+            key: fieldKeys?[SignUpField.phone],
             label: '전화번호가 뭐야?',
             icon: GujeukIcons.phone,
             child: GujeukInput(
@@ -115,6 +122,7 @@ class Middle extends ConsumerWidget {
           ),
           const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
+            key: fieldKeys?[SignUpField.gender],
             label: '성별이 뭐야?',
             icon: GujeukIcons.gender,
             errorText: form.errorOf(SignUpField.gender),
@@ -132,6 +140,7 @@ class Middle extends ConsumerWidget {
           ),
           const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
+            key: fieldKeys?[SignUpField.birth],
             label: '언제 태어났어?',
             icon: GujeukIcons.cake,
             errorText: form.errorOf(SignUpField.birth),
@@ -181,6 +190,7 @@ class Middle extends ConsumerWidget {
           ),
           const SizedBox(height: GujeukSpacing.s40),
           GujeukLabeledField(
+            key: fieldKeys?[SignUpField.residence],
             label: '어디 살아?',
             icon: GujeukIcons.home,
             child: GestureDetector(
@@ -198,6 +208,7 @@ class Middle extends ConsumerWidget {
         ],
         const SizedBox(height: GujeukSpacing.s40),
         GujeukLabeledField(
+          key: fieldKeys?[SignUpField.companion],
           label: '친구들과 함께 왔니?',
           icon: GujeukIcons.friends,
           errorText: form.errorOf(SignUpField.companion),
@@ -248,18 +259,17 @@ class Middle extends ConsumerWidget {
     SignUpFormController controller,
   ) {
     final available = ref.watch(availableTimesProvider(unit));
-    final availableTimes = available.value;
+    final slots = [...?available.value]..sort();
     // 불러오지 못하면 어떤 칸이 찼는지 모르므로 모든 칸을 회색으로 막습니다.
     final failed = available.hasError && !available.isLoading;
     final timeError = form.errorOf(SignUpField.time);
     return [
-      // 불러오는 동안은 칸을 흐리게 막고, 다시 불러올 때는 지난 마감 시간을 그대로 보여줍니다.
+      // 칸은 `/user/reservation`이 준 예약 가능한 시간으로만 그립니다. 이미 예약된 시간은 오지 않아 칸도 없습니다.
+      // 불러오는 동안은 칸을 흐리게 막고, 다시 불러올 때는 이전 시간을 그대로 보여줍니다.
       GujeukTimeSlotPicker(
-        times: SignUpFormController.times,
-        reservedTimes: availableTimes == null
-            ? const {}
-            : SignUpFormController.times.toSet().difference(availableTimes),
-        pastTimes: controller.pastTimes(),
+        key: fieldKeys?[SignUpField.time],
+        times: slots,
+        pastTimes: controller.pastTimes(slots),
         selectedTime: form.time,
         isLoading: available.isLoading,
         onSelected: failed ? null : controller.selectTime,
@@ -268,7 +278,11 @@ class Middle extends ConsumerWidget {
         const SizedBox(height: GujeukSpacing.s16),
         _LoadError(
           message: '예약 현황을 불러오지 못했어요',
-          onRetry: () => ref.invalidate(availableTimesProvider(unit)),
+          // 다시 불러온 뒤에도 서버와 연결이 안 된다는 문구가 남지 않게 지웁니다.
+          onRetry: () {
+            controller.clearError(SignUpField.time);
+            ref.invalidate(availableTimesProvider(unit));
+          },
         ),
       ],
       if (timeError != null) ...[

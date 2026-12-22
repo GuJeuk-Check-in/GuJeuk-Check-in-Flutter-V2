@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/component/gujeuk_components.dart';
+import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/network/api_failure.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/network/server_clock.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/utils/phone_number_formatter.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/utils/server_date_format.dart';
@@ -114,21 +115,10 @@ final signUpFormProvider =
 /// 고른 값과 에러 문구를 한곳에서 관리합니다.
 /// [validate]로 전체를 검사하고, 값을 다시 고치면 그 항목의 에러는 지워집니다.
 class SignUpFormController extends Notifier<SignUpFormState> {
-  // 예약 API는 예약 가능한 시간만 주므로 화면에 보여줄 칸 전체는 앱에서 정합니다.
-  static const times = [
-    '09:30',
-    '10:30',
-    '13:30',
-    '14:30',
-    '15:30',
-    '16:30',
-    '17:30',
-  ];
-
   /// 고른 시설의 예약 가능한 시간을 지켜봅니다. 시설을 바꾸면 이전 것은 닫습니다.
   ProviderSubscription<AsyncValue<Set<String>>>? _availableTimesSub;
 
-  /// 서버와 연결이 안 되는 동안인지. 예약을 확정할 수 없어 예약 시설도 시간 없이 접수합니다.
+  /// 서버와 연결이 안 되는 동안인지. 예약을 확정할 수 없어 시간 없이 접수합니다.
   bool offline = false;
 
   @override
@@ -136,7 +126,7 @@ class SignUpFormController extends Notifier<SignUpFormState> {
 
   PurposeCatalog? get _catalog => ref.read(purposeCatalogProvider).value;
 
-  /// 고른 목적(과 하위 목적)이 예약이 필요한 시설이라 시간도 골라야 하는지.
+  /// 시간을 골라야 하는지. 목적(하위가 있으면 하위까지)을 골랐고 온라인일 때입니다.
   bool get needsTime =>
       !offline &&
       (_catalog?.needsTime(state.purpose, state.subPurpose) ?? false);
@@ -148,15 +138,18 @@ class SignUpFormController extends Notifier<SignUpFormState> {
   ReservationUnit? get reservationUnit =>
       _catalog?.unitOf(state.purpose, state.subPurpose);
 
-  /// 오늘 시작 시간이 이미 지난 칸. 화면을 띄워둔 사이에도 지나가므로 부를 때마다 다시 셉니다.
+  /// [slots] 중 오늘 시작 시간이 이미 지난 칸. 화면을 띄워둔 사이에도 지나가므로 부를 때마다 다시 셉니다.
   /// 키오스크 시계가 틀려도 방문 시각과 같은 기준이 되도록 서버로 보정한 시각을 씁니다.
-  Set<String> pastTimes() => pastTimesAt(ref.read(serverClockProvider).now());
+  Set<String> pastTimes(Iterable<String> slots) =>
+      pastTimesAt(ref.read(serverClockProvider).now(), slots);
 
-  /// [now] 순간에 이미 지난 칸. 칸은 한국 시각이라 기기 시간대와 상관없이 한국 벽시계로 비교합니다.
-  static Set<String> pastTimesAt(DateTime now) {
+  bool _isPast(String time) => pastTimes([time]).isNotEmpty;
+
+  /// [now] 순간에 [slots] 중 이미 지난 칸. 칸은 한국 시각이라 기기 시간대와 상관없이 한국 벽시계로 비교합니다.
+  static Set<String> pastTimesAt(DateTime now, Iterable<String> slots) {
     final korea = ServerDateFormat.koreaWallClock(now);
     return {
-      for (final t in times)
+      for (final t in slots)
         if (!_todayAt(t, korea).isAfter(korea)) t,
     };
   }
@@ -235,7 +228,7 @@ class SignUpFormController extends Notifier<SignUpFormState> {
     if (unit != null) ref.invalidate(availableTimesProvider(unit));
   }
 
-  /// 고른 목적이 그사이 지워졌거나 예약할 수 없는 목적으로 바뀌었을 때.
+  /// 고른 목적이 그사이 지워졌거나 하위 목적이 새로 생겨 그대로는 예약할 수 없을 때.
   /// 목록을 다시 받고, 고른 목적과 시간을 비워 새로 고르게 합니다.
   void rejectChangedPurpose() {
     _availableTimesSub?.close();
@@ -326,10 +319,11 @@ class SignUpFormController extends Notifier<SignUpFormState> {
   }
 
   /// 모든 항목을 검사해 에러 문구를 채웁니다. 전부 통과하면 true.
-  bool validate(SignUpTexts texts) {
+  /// 예약 없이 접수할 때는 [checkTime]을 false로 넘겨 시간을 보지 않습니다.
+  bool validate(SignUpTexts texts, {bool checkTime = true}) {
     final s = state;
     return _applyErrors({
-      ..._visitErrors(),
+      ..._visitErrors(checkTime: checkTime),
       if (texts.name.trim().isEmpty) SignUpField.name: '이름을 적어주세요',
       SignUpField.phone: ?_phoneError(texts.phone),
       if (s.gender == null) SignUpField.gender: '성별을 골라주세요',
@@ -340,24 +334,56 @@ class SignUpFormController extends Notifier<SignUpFormState> {
   }
 
   /// 이용 예약 화면용 검사. 개인정보 칸이 없으므로 목적·시간·인원만 봅니다.
-  bool validateReservation() => _applyErrors(_visitErrors());
+  /// [checkTime]은 [validate]와 같습니다.
+  bool validateReservation({bool checkTime = true}) =>
+      _applyErrors(_visitErrors(checkTime: checkTime));
+
+  /// 다른 칸은 모두 통과했는데 서버와 연결이 안 돼 시간만 못 고른 상태인지.
+  bool get canOfferVisitOnly =>
+      state.errors.length == 1 &&
+      state.errors.containsKey(SignUpField.time) &&
+      _timesUnreachable;
+
+  /// 고른 시설의 예약 가능한 시간. 아직 불러오지 않았으면 null입니다.
+  AsyncValue<Set<String>>? get _availableTimes {
+    final unit = reservationUnit;
+    if (unit == null || !needsTime) return null;
+    return ref.read(availableTimesProvider(unit));
+  }
+
+  /// 서버나 네트워크 문제로 예약 가능한 시간을 못 불러왔는지.
+  bool get _timesUnreachable {
+    final available = _availableTimes;
+    final error = available?.error;
+    return error != null && !available!.isLoading && isRetryableFailure(error);
+  }
+
+  /// 시간을 불러왔지만 모두 예약됐거나 지나서 고를 칸이 없는지.
+  bool get _noTimesLeft {
+    final available = _availableTimes;
+    final times = available?.value;
+    if (times == null || available!.isLoading || available.hasError) {
+      return false;
+    }
+    return pastTimes(times).length == times.length;
+  }
 
   bool _applyErrors(Map<SignUpField, String> errors) {
     // 고른 뒤 폼을 쓰는 사이 시작 시간이 지났다면 고른 시간을 비웁니다.
     final time = state.time;
-    final passed = time != null && pastTimes().contains(time);
+    final passed = time != null && _isPast(time);
     state = state.copyWith(time: passed ? null : time, errors: errors);
     return errors.isEmpty;
   }
 
   /// 목적·시간·인원 검사. 두 화면 모두 씁니다.
-  Map<SignUpField, String> _visitErrors() {
+  Map<SignUpField, String> _visitErrors({required bool checkTime}) {
     final s = state;
     return {
       if (s.purpose == null) SignUpField.purpose: '무엇을 하러 왔는지 골라주세요',
       if (needsSubPurpose && s.subPurpose == null)
         SignUpField.subPurpose: '자세히 무엇을 할지 골라주세요',
-      SignUpField.time: ?_timeError(),
+      if (checkTime) SignUpField.time: ?_timeError(),
       SignUpField.companion: ?_companionError(
         s.purpose,
         s.subPurpose,
@@ -366,13 +392,15 @@ class SignUpFormController extends Notifier<SignUpFormState> {
     };
   }
 
-  /// 시간 칸은 예약이 필요한 시설을 골랐을 때만 보이므로 그때만 검사합니다.
+  /// 시간 칸은 목적을 고른 뒤 온라인일 때만 보이므로 그때만 검사합니다.
   String? _timeError() {
     if (!needsTime) return null;
     final time = state.time;
-    if (time == null) return '몇 시에 이용할지 골라주세요';
-    if (pastTimes().contains(time)) return '이미 지난 시간이에요. 다른 시간을 골라주세요';
-    return null;
+    if (time != null && !_isPast(time)) return null;
+    // 고를 칸이 없는데 시간을 고르라고 하지 않게 이유를 먼저 알려줍니다.
+    if (_timesUnreachable) return '지금은 서버와 연결이 안 돼서 시간을 고를 수 없어요';
+    if (_noTimesLeft) return '오늘은 예약할 수 있는 시간이 없어요. 다른 시설을 골라주세요';
+    return time == null ? '몇 시에 이용할지 골라주세요' : '이미 지난 시간이에요. 다른 시간을 골라주세요';
   }
 
   String? _companionError(

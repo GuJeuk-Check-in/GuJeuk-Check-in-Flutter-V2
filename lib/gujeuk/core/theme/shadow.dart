@@ -53,14 +53,10 @@ abstract final class GujeukShadows {
   static const card = [
     BoxShadow(color: Color(0x1A000000), offset: Offset(0, 25), blurRadius: 50),
   ];
-  static const modal = [
-    BoxShadow(color: Color(0x40000000), blurRadius: 20),
-  ];
+  static const modal = [BoxShadow(color: Color(0x40000000), blurRadius: 20)];
 
   // Glow
-  static const glowSky = [
-    BoxShadow(color: Color(0x803AB9FF), blurRadius: 20),
-  ];
+  static const glowSky = [BoxShadow(color: Color(0x803AB9FF), blurRadius: 20)];
   static const glowSkySoft = [
     BoxShadow(color: Color(0x593AB9FF), blurRadius: 20),
   ];

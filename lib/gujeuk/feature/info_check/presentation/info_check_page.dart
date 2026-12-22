@@ -16,6 +16,9 @@ class InfoCheckPage extends ConsumerStatefulWidget {
 class _InfoCheckPageState extends ConsumerState<InfoCheckPage> {
   final TextEditingController _nameController = TextEditingController();
 
+  /// 이름을 조회하는 동안 버튼에 스피너를 띄웁니다. 조회는 최대 10초 걸립니다.
+  bool _isChecking = false;
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -23,10 +26,13 @@ class _InfoCheckPageState extends ConsumerState<InfoCheckPage> {
   }
 
   Future<void> _onNext() async {
+    if (_isChecking) return;
+    setState(() => _isChecking = true);
     final result = await ref
         .read(infoCheckProvider.notifier)
         .check(_nameController.text);
     if (!mounted) return;
+    setState(() => _isChecking = false);
 
     // 재방문이면 예약, 처음이면 회원가입으로 갑니다.
     final Widget next;
@@ -107,10 +113,13 @@ class _InfoCheckPageState extends ConsumerState<InfoCheckPage> {
                         ref.read(infoCheckProvider.notifier).clearError(),
                     errorText: nameError,
                     maxLength: 30,
+                    // 키보드의 완료 키로도 바로 넘어갑니다.
+                    onSubmitted: (_) => _onNext(),
                   ),
                   const SizedBox(height: GujeukSpacing.s40),
                   GujeukButton(
                     onPressed: _onNext,
+                    isLoading: _isChecking,
                     label: '넘어가기!  -->',
                     variant: GujeukButtonVariant.primaryLarge,
                     width: double.infinity,

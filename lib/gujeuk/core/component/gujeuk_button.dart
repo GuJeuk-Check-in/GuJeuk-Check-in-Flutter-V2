@@ -20,7 +20,7 @@ enum GujeukButtonVariant {
   landingOutline,
 }
 
-class GujeukButton extends StatelessWidget {
+class GujeukButton extends StatefulWidget {
   final String label;
   final GujeukButtonVariant variant;
   final VoidCallback? onPressed;
@@ -54,50 +54,89 @@ class GujeukButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final spec = _ButtonSpec.of(variant);
+  State<GujeukButton> createState() => _GujeukButtonState();
+}
 
-    return GestureDetector(
-      onTap: isLoading ? null : onPressed,
-      child: Container(
-        width: width,
-        constraints: BoxConstraints(minHeight: height ?? spec.height),
-        padding: padding ?? EdgeInsets.symmetric(horizontal: spec.paddingX),
-        decoration: BoxDecoration(
-          color: spec.background,
-          borderRadius: spec.radius,
-          border: spec.borderColor == null
-              ? null
-              : Border.all(color: spec.borderColor!, width: 4),
-          boxShadow: spec.shadows,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // 버튼 폭이 모자라면 라벨이 넘치지 않고 줄을 바꿉니다.
-            Flexible(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: spec.textStyle.copyWith(color: spec.textColor),
-              ),
+class _GujeukButtonState extends State<GujeukButton> {
+  /// 손가락이 닿아 있는 동안 true. 키오스크 터치에서 눌렸다는 걸 바로 보여줍니다.
+  bool _pressed = false;
+
+  /// 눌리면 버튼이 3D 그림자 쪽으로 내려앉는 거리.
+  static const double _pressDepth = 4;
+
+  bool get _enabled => widget.onPressed != null && !widget.isLoading;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = _ButtonSpec.of(widget.variant);
+    final pressed = _pressed && _enabled;
+    final icon = widget.icon;
+
+    return Semantics(
+      button: true,
+      enabled: _enabled,
+      child: GestureDetector(
+        onTapDown: _enabled ? (_) => _setPressed(true) : null,
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: _enabled ? widget.onPressed : null,
+        child: Transform.translate(
+          offset: Offset(0, pressed ? _pressDepth : 0),
+          child: Container(
+            width: widget.width,
+            constraints: BoxConstraints(
+              minHeight: widget.height ?? spec.height,
             ),
-            if (isLoading) ...[
-              SizedBox(width: spec.gap),
-              // 아이콘과 같은 크기로 잡아 버튼 크기가 흔들리지 않게 합니다.
-              SizedBox.square(
-                dimension: icon?.size ?? 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: spec.textColor,
+            padding:
+                widget.padding ??
+                EdgeInsets.symmetric(horizontal: spec.paddingX),
+            decoration: BoxDecoration(
+              color: spec.background,
+              borderRadius: spec.radius,
+              border: spec.borderColor == null
+                  ? null
+                  : Border.all(color: spec.borderColor!, width: 4),
+              // 내려앉은 만큼 그림자를 줄여 버튼 바닥은 제자리에 있는 것처럼 보이게 합니다.
+              boxShadow: pressed
+                  ? [
+                      for (final shadow in spec.shadows ?? const <BoxShadow>[])
+                        shadow.scale(0.5),
+                    ]
+                  : spec.shadows,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // 버튼 폭이 모자라면 라벨이 넘치지 않고 줄을 바꿉니다.
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    textAlign: TextAlign.center,
+                    style: spec.textStyle.copyWith(color: spec.textColor),
+                  ),
                 ),
-              ),
-            ] else if (icon != null) ...[
-              SizedBox(width: spec.gap),
-              GujeukIcon(icon!),
-            ],
-          ],
+                if (widget.isLoading) ...[
+                  SizedBox(width: spec.gap),
+                  // 아이콘과 같은 크기로 잡아 버튼 크기가 흔들리지 않게 합니다.
+                  SizedBox.square(
+                    dimension: icon?.size ?? 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      color: spec.textColor,
+                    ),
+                  ),
+                ] else if (icon != null) ...[
+                  SizedBox(width: spec.gap),
+                  ExcludeSemantics(child: GujeukIcon(icon)),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

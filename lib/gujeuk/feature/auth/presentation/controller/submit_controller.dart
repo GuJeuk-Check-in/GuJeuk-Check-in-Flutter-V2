@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/component/done_box.dart';
+import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/network/api_failure.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/feature/auth/domain/reservation_repository.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/feature/auth/domain/sign_up_repository.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/feature/auth/presentation/controller/sign_up_form_controller.dart';
@@ -22,6 +23,11 @@ class SubmitDone extends SubmitResult {
 /// 같은 이름의 회원이 있어 예약 문자를 받을 전화번호가 필요합니다.
 class SubmitNeedsPhone extends SubmitResult {
   const SubmitNeedsPhone();
+}
+
+/// 서버와 연결이 안 돼 시간만 고르지 못했습니다. 예약 없이 방문 기록만 남길지 화면이 묻습니다.
+class SubmitVisitOnlyOffer extends SubmitResult {
+  const SubmitVisitOnlyOffer();
 }
 
 /// 화면에 머뭅니다. 알려줄 것이 없을 때(이미 보내는 중 등)입니다.
@@ -59,17 +65,30 @@ abstract class SubmitController extends AsyncNotifier<void> {
   /// 요청하는 동안 버튼을 다시 눌러도 무시합니다.
   bool get isSubmitting => state.isLoading;
 
-  /// 폼 검사에 걸렸을 때 돌려줄 결과. 지금 떠 있는 칸 에러를 모두 담습니다.
+  /// 예약 요청을 보냈지만 서버와 연결이 안 됐을 때의 문구.
+  /// 서버가 이미 예약했을 수 있어, 방문 기록을 따로 남기거나 다시 누르게 하지 않습니다.
   @protected
-  SubmitInvalid invalid() =>
-      SubmitInvalid(ref.read(signUpFormProvider).errorMessages);
+  static const reservationUnknownMessage =
+      '서버와 연결이 안 돼서 예약됐는지 확인하지 못했어요. 직원에게 말해주세요';
+
+  /// 폼 검사에 걸렸을 때 돌려줄 결과. 지금 떠 있는 칸 에러를 모두 담습니다.
+  /// 서버와 연결이 안 돼 시간만 못 골랐으면 [SubmitVisitOnlyOffer]입니다.
+  @protected
+  SubmitResult invalid() {
+    if (ref.read(signUpFormProvider.notifier).canOfferVisitOnly) {
+      return const SubmitVisitOnlyOffer();
+    }
+    return SubmitInvalid(ref.read(signUpFormProvider).errorMessages);
+  }
 
   /// [request]를 보내는 동안 로딩으로 두고, 실패하면 [failureMessage]를 담아 돌려줍니다.
+  /// 서버나 네트워크 문제로 실패했을 때 다른 문구가 필요하면 [connectionMessage]를 넘깁니다.
   @protected
   Future<SubmitResult> run(
     String failureMessage,
-    Future<SubmitResult> Function() request,
-  ) async {
+    Future<SubmitResult> Function() request, {
+    String? connectionMessage,
+  }) async {
     state = const AsyncLoading();
     try {
       final result = await request();
@@ -93,9 +112,13 @@ abstract class SubmitController extends AsyncNotifier<void> {
       ref.read(signUpFormProvider.notifier).rejectChangedResidence();
       state = const AsyncData(null);
       return invalid();
-    } catch (_) {
+    } catch (error) {
       if (ref.mounted) state = const AsyncData(null);
-      return SubmitFailed(failureMessage);
+      return SubmitFailed(
+        connectionMessage != null && isRetryableFailure(error)
+            ? connectionMessage
+            : failureMessage,
+      );
     }
   }
 }

@@ -3,8 +3,10 @@ import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/component/gujeuk_field_la
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/component/gujeuk_icon.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/component/gujeuk_time_slot.dart';
 import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/theme/gujeuk_theme.dart';
+import 'package:gujeuk_check_in_flutter_v2/gujeuk/core/utils/korean_time_format.dart';
 
-/// Figma `Time Slot` 섹션 · 라벨과 범례, 6열 [GujeukTimeSlot] 그리드, 안내문.
+/// Figma `Time Slot` 섹션 · 라벨과 범례, `오전`/`오후` 그룹별 6열 [GujeukTimeSlot] 그리드, 안내문.
+/// 칸에는 `4:30`처럼 숫자만 쓰고, 오전/오후는 그룹 제목으로 나눕니다. 시간이 없는 그룹은 숨깁니다.
 /// [reservedTimes]·[pastTimes]에 든 시간은 회색으로 막고, 나머지를 누르면 [onSelected]로 알려줍니다.
 /// [onSelected]가 null이면 모든 칸을 회색으로 막습니다.
 class GujeukTimeSlotPicker extends StatelessWidget {
@@ -67,14 +69,19 @@ class GujeukTimeSlotPicker extends StatelessWidget {
           child: IgnorePointer(
             ignoring: isLoading,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (
-                  var start = 0;
-                  start < times.length;
-                  start += _columns
-                ) ...[
-                  if (start > 0) const SizedBox(height: GujeukSpacing.s24),
-                  _row(start),
+                // 다 불러왔는데 칸이 없으면 빈 자리 대신 이유를 알려 줍니다. 못 불러왔을 때는 화면이 따로 알립니다.
+                if (times.isEmpty && !isLoading && onSelected != null)
+                  Text(
+                    '오늘은 더 예약할 수 있는 시간이 없어',
+                    style: GujeukTypography.bodyMd.copyWith(
+                      color: GujeukColors.textTertiary,
+                    ),
+                  ),
+                for (final (index, group) in _groups().indexed) ...[
+                  if (index > 0) const SizedBox(height: GujeukSpacing.s24),
+                  _group(group.label, group.times),
                 ],
               ],
             ),
@@ -83,7 +90,7 @@ class GujeukTimeSlotPicker extends StatelessWidget {
         const SizedBox(height: GujeukSpacing.s20),
         Text(
           '1시간 단위로 예약할 수 있어 · 회색 시간은 이미 지났거나 다른 친구가 예약했어',
-          style: GujeukTypography.bodySm.copyWith(
+          style: GujeukTypography.bodyMd.copyWith(
             color: GujeukColors.textTertiary,
           ),
         ),
@@ -91,9 +98,42 @@ class GujeukTimeSlotPicker extends StatelessWidget {
     );
   }
 
+  /// 서버 순서를 지키며 오전/오후로 나눕니다. `HH:mm`이 아닌 값은 오후 쪽에 둡니다.
+  List<({String label, List<String> times})> _groups() {
+    final am = <String>[];
+    final pm = <String>[];
+    for (final time in times) {
+      (KoreanTimeFormat.isAm(time) ?? false ? am : pm).add(time);
+    }
+    return [
+      if (am.isNotEmpty) (label: '오전', times: am),
+      if (pm.isNotEmpty) (label: '오후', times: pm),
+    ];
+  }
+
+  Widget _group(String label, List<String> groupTimes) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GujeukTypography.bodyMd.copyWith(
+            fontWeight: FontWeight.w700,
+            color: GujeukColors.actionPrimary,
+          ),
+        ),
+        const SizedBox(height: GujeukSpacing.s12),
+        for (var start = 0; start < groupTimes.length; start += _columns) ...[
+          if (start > 0) const SizedBox(height: GujeukSpacing.s24),
+          _row(groupTimes, start),
+        ],
+      ],
+    );
+  }
+
   /// 마지막 줄이 6개보다 적어도 슬롯 너비가 다른 줄과 같도록 빈칸을 채웁니다.
   /// 마감 칸은 문구가 한 줄 더 있어 글자가 커지면 먼저 높아지므로, 한 줄의 칸 높이를 가장 높은 칸에 맞춥니다.
-  Widget _row(int start) {
+  Widget _row(List<String> rowTimes, int start) {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,8 +141,8 @@ class GujeukTimeSlotPicker extends StatelessWidget {
           for (var column = 0; column < _columns; column++) ...[
             if (column > 0) const SizedBox(width: GujeukSpacing.s16),
             Expanded(
-              child: start + column < times.length
-                  ? _slot(times[start + column])
+              child: start + column < rowTimes.length
+                  ? _slot(rowTimes[start + column])
                   : const SizedBox.shrink(),
             ),
           ],

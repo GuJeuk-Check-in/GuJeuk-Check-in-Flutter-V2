@@ -6,15 +6,11 @@ import 'package:gujeuk_check_in_flutter_v2/gujeuk/feature/auth/domain/visit_purp
 /// 실패하면 화면에 문구와 다시 시도 버튼을 띄우므로 Riverpod의 자동 재시도는 끕니다.
 Duration? _noRetry(int _, Object _) => null;
 
-/// 카드로 보여줄 방문 목적과, 그중 예약이 필요한 시설.
+/// 카드로 보여줄 방문 목적. 모든 목적은 시간을 골라 예약합니다.
 class PurposeCatalog {
   final List<VisitPurpose> purposes;
 
-  /// 예약이 필요한 목적 이름들. 고르면 시간도 골라야 합니다.
-  /// 하위 목적을 고르는 목적은 담지 않고, 고른 하위의 [SubPurpose.needsReservation]으로 정합니다.
-  final Set<String> reservable;
-
-  const PurposeCatalog({required this.purposes, required this.reservable});
+  const PurposeCatalog({required this.purposes});
 
   /// 이름이 [purpose]인 목적. 서버는 기관 안에서 목적 이름이 겹치지 않게 둡니다.
   VisitPurpose? find(String? purpose) =>
@@ -24,10 +20,11 @@ class PurposeCatalog {
   bool needsSubPurpose(String? purpose) =>
       find(purpose)?.needsSubPurpose ?? false;
 
-  /// 고른 목적(과 하위 목적)이 예약이 필요한 시설이라 시간도 골라야 하는지.
+  /// 시간을 고를 차례인지. 목록에 있는 목적을 골랐고, 하위가 있으면 하위까지 골랐을 때입니다.
   bool needsTime(String? purpose, [SubPurpose? subPurpose]) {
-    if (needsSubPurpose(purpose)) return subPurpose?.needsReservation ?? false;
-    return reservable.contains(purpose);
+    final found = find(purpose);
+    if (found == null) return false;
+    return !found.needsSubPurpose || subPurpose != null;
   }
 
   /// 본인을 뺀 동행 최대 인원. 하위 이름의 정원을 먼저 보고, 없으면 상위 이름을 봅니다.
@@ -49,28 +46,17 @@ class PurposeCatalog {
   }
 }
 
-/// 전체 방문 목적과 예약이 필요한 시설을 함께 받습니다.
-/// 예약이 필요 없는 목적도 카드로 보이고, 고르면 시간 없이 제출할 수 있습니다.
-/// 하위 목적이 하나도 없는 `SUB_INCLUDE`와 앱이 모르는 상태의 목적은 카드에서 뺍니다.
-/// 서버에서 못 받으면 마지막으로 저장한 묶음을 씁니다.
-/// 예약 시설을 모르면 예약 시설이 시간 없이 기록될 수 있어, 저장본도 없으면 실패로 둡니다.
+/// 전체 방문 목적을 받습니다. 하위 목적이 하나도 없는 `subInclude` 목적은 카드에서 뺍니다.
+/// 서버에서 못 받으면 마지막으로 저장한 목록을 쓰고, 저장본도 없으면 실패로 둡니다.
 final purposeCatalogProvider = FutureProvider.autoDispose<PurposeCatalog>((
   ref,
 ) async {
-  final lists = await ref.watch(optionsLoaderProvider).purposeLists();
+  final purposes = await ref.watch(optionsLoaderProvider).purposes();
   return PurposeCatalog(
-    // 하위가 없는 SUB_INCLUDE는 예약할 단위가 없어 고를 수 없게 뺍니다.
     purposes: [
-      for (final p in lists.all)
+      for (final p in purposes)
         if (p.isSelectable) p,
     ],
-    // 두 목록 중 하나라도 예약 시설로 보면 시간을 받습니다. 예약 시설이 시간 없이 접수되지 않게 합니다.
-    reservable: {
-      for (final p in lists.reservable) p.purpose,
-      for (final p in lists.all)
-        if (p.reservationStatus == PurposeReservationStatus.reservation)
-          p.purpose,
-    },
   );
 }, retry: _noRetry);
 

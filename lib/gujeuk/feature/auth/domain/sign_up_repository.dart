@@ -3,7 +3,7 @@ import 'package:gujeuk_check_in_flutter_v2/gujeuk/feature/auth/domain/reservatio
 /// 처음 온 친구의 회원가입. 실패하면 예외를 던집니다.
 abstract interface class SignUpRepository {
   /// 가입과 함께 이번 방문 기록이 남습니다.
-  /// 예약이 필요한 시설이면 [reservationTime](`09:30`)을 넘겨 한 번에 예약합니다.
+  /// [reservationTime](`09:30`)을 넘겨 한 번에 예약합니다. 모든 목적은 예약하므로 온라인 가입에는 늘 실립니다.
   /// 그 칸이 그사이 찼으면 가입까지 취소되고 [SlotTakenException]을 던집니다.
   /// [purpose]는 상위 목적 이름이고, 하위 목적을 예약하면 [subPurposeId]를 함께 넘깁니다.
   /// [phone]은 하이픈 없이 숫자만(`01012345678`) 넘깁니다.

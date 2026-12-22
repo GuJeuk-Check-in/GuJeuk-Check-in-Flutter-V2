@@ -40,23 +40,17 @@ class HiveOptionStore implements OptionStore {
   }
 }
 
-/// 전체 방문 목적과 그중 예약 시설. 같은 때 받은 한 묶음입니다.
-typedef PurposeLists = ({
-  List<VisitPurpose> all,
-  List<VisitPurpose> reservable,
-});
-
-/// 서버가 빈 목록을 줬을 때. 예약 시설과 달리 방문 목적과 거주지는 비면 접수할 수 없어 받기 실패로 봅니다.
+/// 서버가 빈 목록을 줬을 때. 방문 목적과 거주지는 비면 접수할 수 없어 받기 실패로 봅니다.
 class _EmptyOptionsException implements Exception {}
 
-/// 방문 목적, 예약 시설, 거주지를 받아 저장하고, 서버에서 못 받으면 저장본을 돌려줍니다.
+/// 방문 목적과 거주지를 받아 저장하고, 서버에서 못 받으면 저장본을 돌려줍니다.
 /// 저장본도 없으면 예외를 던집니다.
 class OptionsLoader {
   /// 화면을 오래 막지 않게 짧게 기다립니다. 미리 받아 둘 때는 쓰지 않습니다.
   static const _screenLimit = Duration(seconds: 6);
 
-  /// 예약 상태가 없던 예전 저장본(`purposes`)은 하위 목적이 있는 목적을 가려낼 수 없어 읽지 않습니다.
-  static const _purposesKey = 'purposes_v2';
+  /// 예전 저장본(`purposes`, `purposes_v2`)은 `subInclude`가 없어 하위 목적이 있는 목적을 가려낼 수 없어 읽지 않습니다.
+  static const _purposesKey = 'purposes_v3';
   static const _residencesKey = 'residences';
 
   final ReservationRepository _reservations;
@@ -65,12 +59,11 @@ class OptionsLoader {
 
   const OptionsLoader(this._reservations, this._residences, this._store);
 
-  /// 하나만 새 목록이면 새 예약 시설이 시간 없이 기록될 수 있어, 하나라도 못 받으면 둘 다 저장본을 씁니다.
-  Future<PurposeLists> purposeLists() => _load(
+  Future<List<VisitPurpose>> purposes() => _load(
     _purposesKey,
-    _fetchPurposeLists().timeout(_screenLimit),
-    _encodePurposeLists,
-    _decodePurposeLists,
+    _fetchPurposes().timeout(_screenLimit),
+    _encodePurposes,
+    _decodePurposes,
   );
 
   Future<List<String>> residences() => _load(
@@ -84,19 +77,16 @@ class OptionsLoader {
   /// 실패해도 예외를 던지지 않고, 모두 받아 저장했을 때만 true를 돌려줍니다.
   Future<bool> refresh() async {
     final (purposesDone, residencesDone) = await (
-      _refresh(_purposesKey, _fetchPurposeLists, _encodePurposeLists),
+      _refresh(_purposesKey, _fetchPurposes, _encodePurposes),
       _refresh(_residencesKey, _fetchResidences, jsonEncode),
     ).wait;
     return purposesDone && residencesDone;
   }
 
-  Future<PurposeLists> _fetchPurposeLists() async {
-    final (all, reservable) = await (
-      _reservations.fetchVisitPurposes(),
-      _reservations.fetchReservablePurposes(),
-    ).wait;
-    if (all.isEmpty) throw _EmptyOptionsException();
-    return (all: all, reservable: reservable);
+  Future<List<VisitPurpose>> _fetchPurposes() async {
+    final purposes = await _reservations.fetchVisitPurposes();
+    if (purposes.isEmpty) throw _EmptyOptionsException();
+    return purposes;
   }
 
   Future<List<String>> _fetchResidences() async {
@@ -156,21 +146,14 @@ class OptionsLoader {
     }
   }
 
-  static String _encodePurposeLists(PurposeLists lists) => jsonEncode({
-    'all': [for (final purpose in lists.all) purpose.toJson()],
-    'reservable': [for (final purpose in lists.reservable) purpose.toJson()],
-  });
+  static String _encodePurposes(List<VisitPurpose> purposes) =>
+      jsonEncode([for (final purpose in purposes) purpose.toJson()]);
 
-  static PurposeLists _decodePurposeLists(String source) {
-    final json = jsonDecode(source) as Map<String, dynamic>;
-    return (
-      all: _decodePurposes(json['all'] as List<dynamic>),
-      reservable: _decodePurposes(json['reservable'] as List<dynamic>),
-    );
-  }
-
-  static List<VisitPurpose> _decodePurposes(List<dynamic> json) =>
-      json.cast<Map<String, dynamic>>().map(VisitPurpose.fromJson).toList();
+  static List<VisitPurpose> _decodePurposes(String source) =>
+      (jsonDecode(source) as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map(VisitPurpose.fromJson)
+          .toList();
 }
 
 final optionStoreProvider = Provider<OptionStore>((ref) => HiveOptionStore());

@@ -18,7 +18,7 @@ class SignUpPage extends ConsumerStatefulWidget {
   final String name;
 
   /// 서버와 연결이 안 돼 회원인지 확인하지 못한 친구인지.
-  /// 정보를 모두 받아 기기에 저장하고, 예약 시설도 시간 없이 접수합니다.
+  /// 정보를 모두 받아 기기에 저장하고, 시간 없이 접수합니다.
   final bool offline;
 
   const SignUpPage({super.key, required this.name, this.offline = false});
@@ -39,6 +39,11 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
         ref.read(signUpFormProvider.notifier).clearError(field),
   );
 
+  /// 검증에 걸린 칸으로 스크롤하려고 각 항목 위젯에 붙이는 키.
+  final _fieldKeys = {
+    for (final field in SignUpField.values) field: GlobalKey(),
+  };
+
   @override
   void initState() {
     super.initState();
@@ -52,16 +57,59 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   }
 
   Future<void> _onSubmit() async {
-    final result = await ref
-        .read(signUpSubmitProvider.notifier)
-        .submit(_fields.values, offline: widget.offline);
+    final submit = ref.read(signUpSubmitProvider.notifier);
+    var result = await submit.submit(_fields.values, offline: widget.offline);
     if (!mounted) return;
-    if (result is! SubmitDone) return showSubmitProblem(context, result);
+    if (result is SubmitVisitOnlyOffer) {
+      if (!await askVisitOnly(context) || !mounted) return;
+      result = await submit.submit(_fields.values, offline: true);
+      if (!mounted) return;
+    }
+    if (result is! SubmitDone) {
+      await showSubmitProblem(context, result);
+      // 제출 버튼은 폼 맨 아래라, 모달을 닫으면 첫 번째로 걸린 칸을 보여줍니다.
+      if (result is SubmitInvalid) _scrollToFirstError();
+      return;
+    }
+    final reservation = result.reservation;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => ReservationEndPage(reservation: result.reservation),
+        builder: (_) => ReservationEndPage(reservation: reservation),
       ),
     );
+  }
+
+  void _scrollToFirstError() {
+    if (!mounted) return;
+    final errors = ref.read(signUpFormProvider).errors;
+    for (final field in SignUpField.values) {
+      if (!errors.containsKey(field)) continue;
+      final fieldContext = _fieldKeys[field]!.currentContext;
+      if (fieldContext == null) continue;
+      Scrollable.ensureVisible(
+        fieldContext,
+        alignment: 0.1,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+  }
+
+  /// 직접 적은 내용이 있으면 지워진다고 한 번 묻고 돌아갑니다.
+  Future<void> _onBack() async {
+    final navigator = Navigator.of(context);
+    if (_fields.hasTypedInput) {
+      final leave = await GujeukDialog.show(
+        context,
+        title: '정말 돌아갈까?',
+        description: '돌아가면 지금까지 적은 내용이 모두 지워져',
+        cancelLabel: '계속 적기',
+        confirmLabel: '돌아가기',
+      );
+      if (leave != true || !mounted) return;
+    }
+    navigator.maybePop();
   }
 
   @override
@@ -82,7 +130,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Header(title: '구즉 청소년문화의 집에 온걸 환영해~!'),
+              Header(title: '구즉 청소년문화의 집에 온걸 환영해~!', onBack: _onBack),
               if (widget.offline) ...[
                 const SizedBox(height: GujeukSpacing.s16),
                 Text(
@@ -93,9 +141,13 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
                 ),
               ],
               const SizedBox(height: GujeukSpacing.s32),
-              Middle(fields: _fields),
+              Middle(fields: _fields, fieldKeys: _fieldKeys),
               const SizedBox(height: GujeukSpacing.s48),
-              Bottom(onSubmit: _onSubmit, isSubmitting: submit.isLoading),
+              Bottom(
+                key: _fieldKeys[SignUpField.agreement],
+                onSubmit: _onSubmit,
+                isSubmitting: submit.isLoading,
+              ),
             ],
           ),
         ),

@@ -21,21 +21,26 @@ class PhoneNumberFormatter extends TextInputFormatter {
   ) {
     var digits = digitsOf(newValue.text);
     final cursor = newValue.selection.end.clamp(0, newValue.text.length);
-    var digitsBeforeCursor = digitsOf(newValue.text.substring(0, cursor)).length;
+    var digitsBeforeCursor = digitsOf(newValue.text.substring(0, cursor))
+        .length;
 
     // 하이픈만 지웠을 때는 지운 방향의 숫자를 지워 커서가 하이픈에서 멈추지 않게 합니다.
     // 커서가 그대로면 Delete(앞으로 지우기)라 뒤 숫자를, 아니면 백스페이스라 앞 숫자를 지웁니다.
-    final deletedOnlyHyphen = newValue.text.length < oldValue.text.length &&
+    final deletedOnlyHyphen =
+        newValue.text.length < oldValue.text.length &&
         digits == digitsOf(oldValue.text);
-    final deletedForward = oldValue.selection.isCollapsed &&
+    final deletedForward =
+        oldValue.selection.isCollapsed &&
         oldValue.selection.end == newValue.selection.end;
     if (deletedOnlyHyphen && deletedForward) {
       if (digitsBeforeCursor < digits.length) {
-        digits = digits.substring(0, digitsBeforeCursor) +
+        digits =
+            digits.substring(0, digitsBeforeCursor) +
             digits.substring(digitsBeforeCursor + 1);
       }
     } else if (deletedOnlyHyphen && digitsBeforeCursor > 0) {
-      digits = digits.substring(0, digitsBeforeCursor - 1) +
+      digits =
+          digits.substring(0, digitsBeforeCursor - 1) +
           digits.substring(digitsBeforeCursor);
       digitsBeforeCursor--;
     }

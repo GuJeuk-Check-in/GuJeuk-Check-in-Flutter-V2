@@ -84,9 +84,9 @@ class GujeukDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      // 넓은 화면에서는 528, 좁은 화면에서는 화면 폭에 맞춰 줄어듭니다.
+      // 키오스크 앞에 서서 읽는 거리라 Figma(528)보다 넓게 잡습니다.
       width: double.infinity,
-      constraints: const BoxConstraints(maxWidth: 528),
+      constraints: const BoxConstraints(maxWidth: 720),
       padding: const EdgeInsets.symmetric(
         horizontal: GujeukSpacing.s48,
         vertical: GujeukSpacing.s40,
@@ -115,7 +115,8 @@ class GujeukDialog extends StatelessWidget {
             Text(
               description,
               textAlign: TextAlign.center,
-              style: GujeukTypography.bodySm.copyWith(
+              // 예·아니요를 고를 근거가 이 문장이라 버튼 글씨보다 작지 않게 둡니다.
+              style: GujeukTypography.bodyMd.copyWith(
                 color: GujeukColors.textTertiary,
               ),
             ),

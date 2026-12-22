@@ -26,54 +26,60 @@ class RemoteReservationRepository implements ReservationRepository {
     if (purposes is! List<dynamic>) {
       throw const FormatException('/purpose/all/with-sub에 purposes가 없습니다');
     }
-    return [
-      for (final json in purposes)
-        if (json case {
-          'purposeId': final int id,
-          'purpose': final String name,
-          'reservationStatus': final String status,
-          'subPurposes': final List<dynamic> subs,
-        })
-          VisitPurpose(
-            id: id,
-            purpose: name,
-            reservationStatus: PurposeReservationStatus.parse(status),
-            subPurposes: [for (final sub in subs) _subPurposeOf(sub)],
-          )
-        else
-          throw const FormatException('/purpose/all/with-sub의 목적 모양이 다릅니다'),
-    ];
+    return [for (final json in purposes) ?_purposeOf(json)];
   }
 
-  static SubPurpose _subPurposeOf(Object? json) => switch (json) {
+  /// 목적 하나를 읽습니다. 예전 서버에서 예약할 수 없는 목적이면 null이고, 모양이 다르면 던집니다.
+  static VisitPurpose? _purposeOf(Object? json) => switch (json) {
     {
-      'subPurposeId': final int id,
-      'subPurpose': final String name,
-      'subPurposeReservation': final bool needsReservation,
+      'purposeId': final int id,
+      'purpose': final String name,
+      'subInclude': final bool subInclude,
+      'subPurposes': final List<dynamic> subs,
     } =>
-      SubPurpose(id: id, name: name, needsReservation: needsReservation),
+      VisitPurpose(
+        id: id,
+        purpose: name,
+        subInclude: subInclude,
+        subPurposes: [for (final sub in subs) _subPurposeOf(sub)],
+      ),
+    {
+      'purposeId': final int id,
+      'purpose': final String name,
+      'reservationStatus': final String status,
+      'subPurposes': final List<dynamic> subs,
+    } =>
+      _legacyPurposeOf(id, name, status, subs),
+    _ => throw const FormatException('/purpose/all/with-sub의 목적 모양이 다릅니다'),
+  };
+
+  static SubPurpose _subPurposeOf(Object? json) => switch (json) {
+    {'subPurposeId': final int id, 'subPurpose': final String name} =>
+      SubPurpose(id: id, name: name),
     _ => throw const FormatException('/purpose/all/with-sub의 하위 목적 모양이 다릅니다'),
   };
 
-  /// `GET /user/reservation/purpose`. 목록은 `purposes` 안에 감싸져 옵니다.
-  /// 모든 목적이 `reservationStatus`(`RESERVATION` | `NONE` | `SUB_INCLUDE`)와 함께 오므로
-  /// `RESERVATION`인 것만 담습니다. 값이 없으면 예전처럼 예약이 필요하다고 봅니다.
-  /// `SUB_INCLUDE`(하위 목록이 있는 목적)는 하위 단위로만 예약할 수 있어 여기에 담지 않고,
-  /// 화면에서 고를 수 없게 막습니다.
-  @override
-  Future<List<VisitPurpose>> fetchReservablePurposes() async {
-    final response = await _client.dio.get<Map<String, dynamic>>(
-      '/user/reservation/purpose',
+  // TODO: 스테이징·운영 서버에 `subInclude` 응답(Berserker_server #261)이 배포되면 지웁니다.
+  /// 예전 서버 응답(`reservationStatus`, `subPurposeReservation`)을 읽는 임시 처리.
+  /// 예전 서버는 `NONE` 목적과 `subPurposeReservation: false` 하위의 예약을 거절하므로,
+  /// `NONE`(과 모르는 상태)은 null로 빼고 예약할 수 없는 하위는 목록에서 뺍니다.
+  static VisitPurpose? _legacyPurposeOf(
+    int id,
+    String name,
+    String status,
+    List<dynamic> subs,
+  ) {
+    if (status != 'RESERVATION' && status != 'SUB_INCLUDE') return null;
+    return VisitPurpose(
+      id: id,
+      purpose: name,
+      subInclude: status == 'SUB_INCLUDE',
+      subPurposes: [
+        for (final sub in subs)
+          if (sub is! Map || sub['subPurposeReservation'] != false)
+            _subPurposeOf(sub),
+      ],
     );
-    return (response.data!['purposes'] as List<dynamic>)
-        .cast<Map<String, dynamic>>()
-        .where(
-          (json) =>
-              (json['reservationStatus'] as String? ?? 'RESERVATION') ==
-              'RESERVATION',
-        )
-        .map(VisitPurpose.fromJson)
-        .toList();
   }
 
   /// `GET /user/reservation?purposeId=&subPurposeId=`. 예약된 칸을 뺀 시간이 `times` 안에 감싸져 옵니다.
@@ -134,7 +140,7 @@ class RemoteReservationRepository implements ReservationRepository {
   static bool isSlotTaken(DioException e) =>
       conflictMessageOf(e) == '이미 예약된 시간입니다.';
 
-  /// 고른 목적이나 하위 목적이 그사이 지워졌거나 예약할 수 없게 바뀌었다는 400·404.
+  /// 고른 목적이나 하위 목적이 그사이 지워졌거나, 하위가 생겨 상위로는 예약할 수 없게 바뀌었다는 400·404.
   /// 가입하면서 예약할 때와 예약 시간을 조회할 때도 같은 응답이 옵니다.
   static bool isPurposeChanged(DioException e) =>
       _purposeChangedMessages.contains(rejectionMessageOf(e));

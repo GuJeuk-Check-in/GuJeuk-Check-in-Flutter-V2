@@ -97,7 +97,8 @@ class GujeukOptionCard extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: GujeukTypography.bodySm.copyWith(
+              // 화면에서 가장 먼저 고르는 칸이라 서서도 읽히게 bodySm(16)보다 키웁니다.
+              style: GujeukTypography.bodyMdMedium.copyWith(
                 color: disabled
                     ? GujeukColors.textDisabled
                     : GujeukColors.textPrimary,
@@ -107,7 +108,7 @@ class GujeukOptionCard extends StatelessWidget {
               const SizedBox(height: GujeukSpacing.s2),
               Text(
                 disabledLabel,
-                style: GujeukTypography.caption.copyWith(
+                style: GujeukTypography.bodySm.copyWith(
                   color: GujeukColors.textMuted,
                 ),
               ),

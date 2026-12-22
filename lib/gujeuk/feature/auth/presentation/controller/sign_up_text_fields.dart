@@ -5,6 +5,7 @@ import 'package:gujeuk_check_in_flutter_v2/gujeuk/feature/auth/presentation/cont
 /// 값은 Notifier 상태에 두지 않아, 타이핑할 때마다 폼 전체가 다시 그려지지 않습니다.
 class SignUpTextFields {
   final TextEditingController name;
+  final String _initialName;
   final phone = TextEditingController();
   final birthYear = TextEditingController();
   final birthMonth = TextEditingController();
@@ -18,7 +19,8 @@ class SignUpTextFields {
   SignUpTextFields({
     required String initialName,
     required void Function(SignUpField field) onEdited,
-  }) : name = TextEditingController(text: initialName) {
+  }) : _initialName = initialName,
+       name = TextEditingController(text: initialName) {
     name.addListener(() => onEdited(SignUpField.name));
     phone.addListener(() => onEdited(SignUpField.phone));
     for (final controller in [birthYear, birthMonth, birthDay]) {
@@ -33,6 +35,18 @@ class SignUpTextFields {
     birthMonth: birthMonth.text,
     birthDay: birthDay.text,
   );
+
+  /// 이름 확인에서 넘어온 이름 말고 친구가 직접 적은 값이 있는지.
+  /// 뒤로가기로 적은 내용을 잃기 전에 한 번 묻는 데 씁니다.
+  bool get hasTypedInput =>
+      name.text != _initialName ||
+      [
+        phone,
+        birthYear,
+        birthMonth,
+        birthDay,
+        residence,
+      ].any((controller) => controller.text.isNotEmpty);
 
   /// 생년월일 칸에 이 값을 넣어도 되는지. 다른 두 칸에 이미 친 값과 합쳐
   /// 오늘 이후 날짜나 없는 날짜(4월 31일, 평년 2월 29일 등)가 되면 막습니다.

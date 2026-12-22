@@ -2,11 +2,8 @@ import 'package:gujeuk_check_in_flutter_v2/gujeuk/feature/auth/domain/visit_purp
 
 /// 방문 목적과 시설 예약 조회. 실패하면 예외를 던집니다.
 abstract interface class ReservationRepository {
-  /// 모든 방문 목적. 회원가입 카드를 이 목록으로 그립니다.
+  /// 모든 방문 목적. 회원가입 카드를 이 목록으로 그립니다. 모든 목적은 시간을 골라 예약합니다.
   Future<List<VisitPurpose>> fetchVisitPurposes();
-
-  /// 예약이 필요한 시설만. 이 목적을 고르면 시간도 골라야 합니다.
-  Future<List<VisitPurpose>> fetchReservablePurposes();
 
   /// [unit]에서 아직 예약할 수 있는 시간(`HH:mm`).
   /// 예약할 수 없거나 없는 시설이면 [PurposeChangedException]을 던집니다.
@@ -38,7 +35,7 @@ class SlotTakenException implements Exception {
 }
 
 /// 400 `예약할 수 없는 방문 목적입니다.` 또는 404 `존재하지 않는 방문목적입니다.`·`존재하지 않는 하위 방문목적입니다.`
-/// 저장해 둔 목록을 쓰는 사이 관리자가 목적을 지웠거나 예약 방식을 바꿨습니다.
+/// 저장해 둔 목록을 쓰는 사이 관리자가 목적을 지웠거나 하위 목적을 새로 만들었습니다.
 /// 목록을 다시 받아 목적을 새로 골라야 합니다.
 class PurposeChangedException implements Exception {
   const PurposeChangedException();

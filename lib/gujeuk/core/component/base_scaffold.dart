@@ -56,28 +56,28 @@ class BaseScaffold extends StatelessWidget {
                 Positioned(
                   top: GujeukSpacing.s20,
                   left: 0,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    // maybePop은 PopScope(canPop: false)에 막히므로 pop으로 직접 닫습니다.
-                    // 시스템 뒤로가기를 막은 화면에서도 이 버튼으로는 돌아갈 수 있습니다.
-                    onTap: () {
-                      final navigator = Navigator.of(context);
-                      if (navigator.canPop()) navigator.pop();
-                    },
-                    // 아이콘(24)보다 넉넉한 터치 영역을 줍니다.
-                    child: const SizedBox(
-                      width: GujeukSpacing.s48,
-                      height: GujeukSpacing.s48,
-                      child: Center(child: GujeukIcon(GujeukIcons.arrowLeft)),
+                  child: Semantics(
+                    button: true,
+                    label: '뒤로가기',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      // maybePop은 PopScope(canPop: false)에 막히므로 pop으로 직접 닫습니다.
+                      // 시스템 뒤로가기를 막은 화면에서도 이 버튼으로는 돌아갈 수 있습니다.
+                      onTap: () {
+                        final navigator = Navigator.of(context);
+                        if (navigator.canPop()) navigator.pop();
+                      },
+                      // 아이콘(24)보다 넉넉한 터치 영역을 줍니다.
+                      child: const SizedBox(
+                        width: GujeukSpacing.s48,
+                        height: GujeukSpacing.s48,
+                        child: Center(child: GujeukIcon(GujeukIcons.arrowLeft)),
+                      ),
                     ),
                   ),
                 ),
               if (footer != null)
-                Positioned(
-                  right: 0,
-                  bottom: GujeukSpacing.s20,
-                  child: footer!,
-                ),
+                Positioned(right: 0, bottom: GujeukSpacing.s20, child: footer!),
             ],
           ),
         ),

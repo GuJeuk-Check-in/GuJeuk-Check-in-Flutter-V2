@@ -15,16 +15,20 @@ final reservationSubmitProvider =
 /// 다시 온 친구의 이용 제출.
 class ReservationSubmitController extends SubmitController {
   /// 목적·시간·인원을 검사하고 보냅니다.
-  /// 예약이 필요 없는 목적은 방문 기록만 남기고, 예약이 필요하면 처음엔 전화번호 없이 예약합니다.
+  /// 처음엔 전화번호 없이 예약합니다.
+  /// [visitOnly]면 시간을 보지 않고 방문 기록만 남깁니다. [SubmitVisitOnlyOffer]에 친구가 동의했을 때 씁니다.
   Future<SubmitResult> submit({
     required String name,
     required int userId,
+    bool visitOnly = false,
   }) async {
     if (isSubmitting) return const SubmitStopped();
     final formController = ref.read(signUpFormProvider.notifier);
-    if (!formController.validateReservation()) return invalid();
+    if (!formController.validateReservation(checkTime: !visitOnly)) {
+      return invalid();
+    }
 
-    if (formController.needsTime) return _reserve(name: name);
+    if (!visitOnly && formController.needsTime) return _reserve(name: name);
     final form = ref.read(signUpFormProvider);
     return run('기록하지 못했어요. 다시 눌러주세요', () async {
       await ref
@@ -85,6 +89,6 @@ class ReservationSubmitController extends SubmitController {
           femaleCount: form.femaleCount,
         ),
       );
-    });
+    }, connectionMessage: SubmitController.reservationUnknownMessage);
   }
 }

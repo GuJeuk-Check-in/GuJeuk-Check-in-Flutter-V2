@@ -37,6 +37,11 @@ class ReservationPage extends ConsumerWidget {
       result = await submit.retryWithPhone(name: name, phone: phone);
     }
     if (!context.mounted) return;
+    if (result is SubmitVisitOnlyOffer) {
+      if (!await askVisitOnly(context) || !context.mounted) return;
+      result = await submit.submit(name: name, userId: userId, visitOnly: true);
+      if (!context.mounted) return;
+    }
     if (result case SubmitDone(:final reservation)) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
