@@ -89,7 +89,7 @@ class GujeukTimeSlotPicker extends StatelessWidget {
         ),
         const SizedBox(height: GujeukSpacing.s20),
         Text(
-          '1시간 단위로 예약할 수 있어 · 회색 시간은 이미 지났거나 다른 친구가 예약했어',
+          '1시간 단위로 예약할 수 있어 · 회색은 지난 시간이고, 예약된 시간은 안 보여',
           style: GujeukTypography.bodyMd.copyWith(
             color: GujeukColors.textTertiary,
           ),
@@ -204,7 +204,7 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: GujeukSpacing.s20),
         _item('선택함', GujeukColors.actionPrimary),
         const SizedBox(width: GujeukSpacing.s20),
-        _item('예약 마감', GujeukColors.bgDisabled),
+        _item('지난 시간', GujeukColors.bgDisabled),
       ],
     );
   }
