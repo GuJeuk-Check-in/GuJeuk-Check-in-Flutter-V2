@@ -138,19 +138,22 @@ class SignUpFormController extends Notifier<SignUpFormState> {
   ReservationUnit? get reservationUnit =>
       _catalog?.unitOf(state.purpose, state.subPurpose);
 
-  /// [slots] 중 오늘 시작 시간이 이미 지난 칸. 화면을 띄워둔 사이에도 지나가므로 부를 때마다 다시 셉니다.
+  /// [slots] 중 오늘 끝나는 시간이 이미 지난 칸. 화면을 띄워둔 사이에도 지나가므로 부를 때마다 다시 셉니다.
   /// 키오스크 시계가 틀려도 방문 시각과 같은 기준이 되도록 서버로 보정한 시각을 씁니다.
   Set<String> pastTimes(Iterable<String> slots) =>
       pastTimesAt(ref.read(serverClockProvider).now(), slots);
 
   bool _isPast(String time) => pastTimes([time]).isNotEmpty;
 
-  /// [now] 순간에 [slots] 중 이미 지난 칸. 칸은 한국 시각이라 기기 시간대와 상관없이 한국 벽시계로 비교합니다.
+  /// 예약 한 칸의 길이.
+  static const _slotLength = Duration(hours: 1);
+
+  /// [now] 순간에 [slots] 중 이미 끝난 칸. 이용 중인 칸은 남은 시간만큼 쓸 수 있어 지난 칸으로 치지 않습니다. 칸은 한국 시각이라 기기 시간대와 상관없이 한국 벽시계로 비교합니다.
   static Set<String> pastTimesAt(DateTime now, Iterable<String> slots) {
     final korea = ServerDateFormat.koreaWallClock(now);
     return {
       for (final t in slots)
-        if (!_todayAt(t, korea).isAfter(korea)) t,
+        if (!_todayAt(t, korea).add(_slotLength).isAfter(korea)) t,
     };
   }
 
@@ -369,7 +372,7 @@ class SignUpFormController extends Notifier<SignUpFormState> {
   }
 
   bool _applyErrors(Map<SignUpField, String> errors) {
-    // 고른 뒤 폼을 쓰는 사이 시작 시간이 지났다면 고른 시간을 비웁니다.
+    // 고른 뒤 폼을 쓰는 사이 끝나는 시간이 지났다면 고른 시간을 비웁니다.
     final time = state.time;
     final passed = time != null && _isPast(time);
     state = state.copyWith(time: passed ? null : time, errors: errors);
