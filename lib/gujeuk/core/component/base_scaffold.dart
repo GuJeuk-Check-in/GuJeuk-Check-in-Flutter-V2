@@ -13,6 +13,9 @@ class BaseScaffold extends StatelessWidget {
   /// 오른쪽 아래 구석에 작게 띄울 위젯. 앱 버전 표시처럼 본문과 상관없는 정보에 씁니다.
   final Widget? footer;
 
+  /// 뒤로가기 버튼 아이콘 색. null이면 아이콘 원래 색을 씁니다.
+  final Color? buttonColor;
+
   const BaseScaffold({
     super.key,
     required this.child,
@@ -20,6 +23,7 @@ class BaseScaffold extends StatelessWidget {
     this.footer,
     this.horizontal,
     this.vertical,
+    this.buttonColor,
   });
 
   @override
@@ -33,9 +37,13 @@ class BaseScaffold extends StatelessWidget {
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
+          color: GujeukColors.bgPage,
+          // 가로로 그린 이미지라 세로 화면을 꽉 채우면 양옆 원이 잘립니다.
+          // 너비에 맞춰 위에 붙이고, 남는 아래쪽은 같은 흰색으로 둡니다.
           image: DecorationImage(
             image: AssetImage('assets/images/gujeuk/background.png'),
-            fit: BoxFit.cover,
+            fit: BoxFit.fitWidth,
+            alignment: Alignment.topCenter,
           ),
         ),
         child: SafeArea(
@@ -68,10 +76,15 @@ class BaseScaffold extends StatelessWidget {
                         if (navigator.canPop()) navigator.pop();
                       },
                       // 아이콘(24)보다 넉넉한 터치 영역을 줍니다.
-                      child: const SizedBox(
+                      child: SizedBox(
                         width: GujeukSpacing.s48,
                         height: GujeukSpacing.s48,
-                        child: Center(child: GujeukIcon(GujeukIcons.arrowLeft)),
+                        child: Center(
+                          child: GujeukIcon(
+                            GujeukIcons.arrowLeft,
+                            color: buttonColor,
+                          ),
+                        ),
                       ),
                     ),
                   ),

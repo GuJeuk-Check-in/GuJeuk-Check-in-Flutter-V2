@@ -66,6 +66,8 @@ class _InfoCheckPageState extends ConsumerState<InfoCheckPage> {
       canPop: false,
       child: BaseScaffold(
         showBackButton: true,
+        // 버튼이 배경의 파란 원 위에 놓여서 흰색으로 둡니다.
+        buttonColor: GujeukColors.iconInverse,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: GujeukSpacing.s20),
           child: ConstrainedBox(

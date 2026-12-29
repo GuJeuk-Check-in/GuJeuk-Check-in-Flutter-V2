@@ -45,14 +45,22 @@ enum GujeukIcons {
 
 class GujeukIcon extends StatelessWidget {
   final GujeukIcons icon;
-  const GujeukIcon(this.icon, {super.key});
+
+  /// null이면 SVG 원래 색을 씁니다.
+  final Color? color;
+
+  const GujeukIcon(this.icon, {this.color, super.key});
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color;
     return SvgPicture.asset(
       icon.assetPath,
       width: icon.size,
       height: icon.size,
+      colorFilter: color == null
+          ? null
+          : ColorFilter.mode(color, BlendMode.srcIn),
     );
   }
 }
